@@ -3,6 +3,7 @@ package io.github.flamy69.flamyplayer.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
@@ -45,6 +47,8 @@ fun MusicScreen(
     query: String,
     currentTrackId: Long?,
     onChooseFolders: () -> Unit,
+    canContinue: Boolean,
+    onContinue: () -> Unit,
     onShuffle: () -> Unit,
     onPlayInOrder: () -> Unit,
     onOpenPlaylists: () -> Unit,
@@ -78,22 +82,12 @@ fun MusicScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.size(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Button(onClick = onShuffle, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(20.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.action_shuffle), maxLines = 1)
-                        }
-                        FilledTonalButton(onClick = onPlayInOrder, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                stringResource(R.string.action_play_in_order),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
+                    PlaybackButtons(
+                        canContinue = canContinue,
+                        onContinue = onContinue,
+                        onShuffle = onShuffle,
+                        onPlayInOrder = onPlayInOrder,
+                    )
                 }
             }
             // Playlist files are kept apart from the tracks, so that a track which is also
@@ -149,6 +143,51 @@ fun MusicScreen(
                 isCurrent = track.id == currentTrackId,
                 onClick = { onTrackClick(track) },
                 detail = stats[track.path]?.let(::describeStat),
+            )
+        }
+    }
+}
+
+/**
+ * Continue, shuffle and play-in-order. Continue sits on the left: it picks up where playback
+ * left off, and it does nothing when there is nowhere to continue.
+ */
+@Composable
+internal fun PlaybackButtons(
+    canContinue: Boolean,
+    onContinue: () -> Unit,
+    onShuffle: () -> Unit,
+    onPlayInOrder: () -> Unit,
+) {
+    // Three labels only fit when the buttons give up some of their horizontal padding.
+    val padding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(
+            onClick = onContinue,
+            enabled = canContinue,
+            modifier = Modifier.weight(1f),
+            contentPadding = padding,
+        ) {
+            Icon(Icons.Rounded.History, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(
+                stringResource(R.string.action_continue),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Button(onClick = onShuffle, modifier = Modifier.weight(1f), contentPadding = padding) {
+            Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.action_shuffle), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        FilledTonalButton(onClick = onPlayInOrder, modifier = Modifier.weight(1f), contentPadding = padding) {
+            Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(
+                stringResource(R.string.action_play_in_order),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

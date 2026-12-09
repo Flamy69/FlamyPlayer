@@ -185,6 +185,38 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
+    /**
+     * Continues music where it stopped. The queue already loaded knows its position better
+     * than the one saved in the background; otherwise that saved position is loaded into the
+     * same player. Does nothing when there is nowhere to continue. An empty library keeps
+     * the empty state it already shows, and a missing track does not start something else.
+     *
+     * [onlyPlaylistPath] limits this to one playlist file, as on that playlist's screen.
+     */
+    fun continueMusic(onlyPlaylistPath: String? = null) {
+        val state = player.state.value
+        val musicLoaded = state.hasQueue && state.bookFolder == null && !state.isRadio
+        if (musicLoaded && (onlyPlaylistPath == null || state.playlistPath == onlyPlaylistPath)) {
+            player.resume()
+            return
+        }
+        val saved = settings.musicResume.value ?: return
+        val path = saved.playlistPath
+        if (onlyPlaylistPath != null && path != onlyPlaylistPath) return
+        val tracks = if (path == null) {
+            musicTracks.value
+        } else {
+            playlists.value.firstOrNull { it.path == path }?.tracks
+        } ?: return
+        val index = saved.indexIn(tracks) ?: return
+        player.play(
+            PlayRequest(tracks, index, saved.positionMs, playlistPath = path),
+            shuffle = settings.shuffle.value,
+            repeatMode = settings.repeatMode.value,
+            speed = 1f,
+        )
+    }
+
     /** Continues [book] where the listener stopped, or starts the given chapter from its beginning. */
     fun playBook(book: Book, chapterIndex: Int? = null) {
         if (book.tracks.isEmpty()) return

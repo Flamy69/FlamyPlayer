@@ -41,6 +41,9 @@ object PlaybackQueue {
     const val EXTRA_TRACK_PATH = "flamyplayer.track_path"
     const val EXTRA_TRACK_DURATION = "flamyplayer.track_duration"
 
+    /** Playlist file the track was started from; absent for the big playlist. */
+    const val EXTRA_PLAYLIST_PATH = "flamyplayer.playlist_path"
+
     private val pending = AtomicReference<PlayRequest?>()
 
     /** The request the player is currently working through, if it came from this app. */
@@ -92,6 +95,7 @@ fun Track.toMediaItem(request: PlayRequest): MediaItem {
                 Bundle().apply {
                     putString(PlaybackQueue.EXTRA_TRACK_PATH, path)
                     putLong(PlaybackQueue.EXTRA_TRACK_DURATION, durationMs)
+                    request.playlistPath?.let { putString(PlaybackQueue.EXTRA_PLAYLIST_PATH, it) }
                 },
             )
     }

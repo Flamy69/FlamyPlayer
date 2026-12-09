@@ -8,6 +8,7 @@
     <string name="action_choose_folders">Choose folders</string>
     <string name="action_shuffle">Shuffle</string>
     <string name="action_play_in_order">Play in order</string>
+    <string name="action_continue">Continue</string>
     <string name="action_search">Search</string>
     <string name="action_close">Close</string>
     <string name="action_back">Back</string>

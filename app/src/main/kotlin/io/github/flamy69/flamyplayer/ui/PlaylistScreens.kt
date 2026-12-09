@@ -1,7 +1,6 @@
 package io.github.flamy69.flamyplayer.ui
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,11 +15,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -107,6 +102,8 @@ fun PlaylistScreen(
     stats: Map<String, TrackStat>,
     currentTrackId: Long?,
     onBack: () -> Unit,
+    canContinue: Boolean,
+    onContinue: () -> Unit,
     onShuffle: () -> Unit,
     onPlayInOrder: () -> Unit,
     onTrackClick: (index: Int) -> Unit,
@@ -140,22 +137,12 @@ fun PlaylistScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.size(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Button(onClick = onShuffle, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(20.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.action_shuffle), maxLines = 1)
-                        }
-                        FilledTonalButton(onClick = onPlayInOrder, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                stringResource(R.string.action_play_in_order),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
+                    PlaybackButtons(
+                        canContinue = canContinue,
+                        onContinue = onContinue,
+                        onShuffle = onShuffle,
+                        onPlayInOrder = onPlayInOrder,
+                    )
                 }
             }
             // By position: a playlist may name the same track more than once.

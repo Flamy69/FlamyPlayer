@@ -576,8 +576,13 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
-    /** Remembers the position in the current audiobook; does nothing while music is playing. */
+    /**
+     * Remembers the position in the current audiobook, and where music stopped.
+     * Music is left as it was while an audiobook or the radio is playing, and an audiobook
+     * is left as it was while music is playing.
+     */
     private fun saveBookProgress() {
+        saveMusicResume()
         val item = player.currentMediaItem ?: return
         val bookFolder = item.mediaMetadata.extras?.getString(PlaybackQueue.EXTRA_BOOK_FOLDER) ?: return
         val trackId = item.mediaId.toLongOrNull() ?: return
@@ -587,6 +592,34 @@ class PlaybackService : MediaLibraryService() {
         } else {
             settings.saveBookProgress(bookFolder, trackId, player.currentPosition)
         }
+    }
+
+    /**
+     * Remembers the music track and how far into it the listener got, so playback can be
+     * continued after an audiobook. Does nothing while an audiobook or the radio is playing,
+     * which leaves the previous music position in place.
+     */
+    private fun saveMusicResume() {
+        val item = player.currentMediaItem ?: return
+        if (item.isRadio) return
+        val extras = item.mediaMetadata.extras ?: return
+        if (extras.getString(PlaybackQueue.EXTRA_BOOK_FOLDER) != null) return
+        if (extras.getString(PlaybackQueue.EXTRA_TRACK_PATH) == null) return
+        val trackId = item.mediaId.toLongOrNull() ?: return
+        val playlistPath = extras.getString(PlaybackQueue.EXTRA_PLAYLIST_PATH)
+        // While a new queue is still being prepared the position is not the one that was
+        // asked for yet; keep the previous music position instead of replacing it with zero.
+        val position = when {
+            player.playbackState == Player.STATE_ENDED -> 0L
+            player.playbackState != Player.STATE_READY && player.currentPosition <= 0L -> return
+            else -> player.currentPosition.coerceAtLeast(0L)
+        }
+        settings.saveMusicResume(
+            trackId = trackId,
+            positionMs = position,
+            playlistPath = playlistPath,
+            playlistIndex = playlistPath?.let { player.currentMediaItemIndex },
+        )
     }
 
     /** Notes how much of a music track was heard; does nothing for audiobooks. */
