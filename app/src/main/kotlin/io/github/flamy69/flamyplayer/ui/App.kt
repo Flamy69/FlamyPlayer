@@ -64,6 +64,7 @@ import io.github.flamy69.flamyplayer.data.Book
 import io.github.flamy69.flamyplayer.data.MediaLibrary
 import io.github.flamy69.flamyplayer.data.Section
 import io.github.flamy69.flamyplayer.data.Settings
+import io.github.flamy69.flamyplayer.data.canContinueMusic
 import io.github.flamy69.flamyplayer.network.SmbServer
 
 @Composable
@@ -135,12 +136,23 @@ fun FlamyPlayerApp(viewModel: MainViewModel) {
 
             openPlaylist != null -> {
                 val stats by viewModel.trackStats.stats.collectAsStateWithLifecycle()
+                val resume by viewModel.settings.musicResume.collectAsStateWithLifecycle()
+                val musicTracks by viewModel.musicTracks.collectAsStateWithLifecycle()
                 BackHandler { openPlaylistPath = null }
                 PlaylistScreen(
                     playlist = openPlaylist,
                     stats = stats,
                     currentTrackId = playerState.trackId.takeIf { playerState.bookFolder == null },
                     onBack = { openPlaylistPath = null },
+                    canContinue = canContinueMusic(
+                        hasMusicLoaded = playerState.hasQueue && playerState.bookFolder == null && !playerState.isRadio,
+                        loadedPlaylistPath = playerState.playlistPath,
+                        resume = resume,
+                        tracks = musicTracks,
+                        playlists = playlists,
+                        onlyPlaylistPath = openPlaylist.path,
+                    ),
+                    onContinue = { viewModel.continueMusic(openPlaylist.path) },
                     onShuffle = { viewModel.playPlaylist(openPlaylist, shuffle = true) },
                     onPlayInOrder = { viewModel.playPlaylist(openPlaylist, shuffle = false) },
                     onTrackClick = { viewModel.playPlaylist(openPlaylist, startIndex = it) },
@@ -212,6 +224,8 @@ private fun HomeScreen(
     val musicTracks by viewModel.musicTracks.collectAsStateWithLifecycle()
     val books by viewModel.books.collectAsStateWithLifecycle()
     val playerState by viewModel.player.state.collectAsStateWithLifecycle()
+    val musicResume by viewModel.settings.musicResume.collectAsStateWithLifecycle()
+    val playlists by viewModel.playlists.collectAsStateWithLifecycle()
 
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -395,6 +409,14 @@ private fun HomeScreen(
                         query = if (searchActive) query else "",
                         currentTrackId = playerState.trackId.takeIf { playerState.bookFolder == null },
                         onChooseFolders = onChooseFolders,
+                        canContinue = canContinueMusic(
+                            hasMusicLoaded = playerState.hasQueue && playerState.bookFolder == null && !playerState.isRadio,
+                            loadedPlaylistPath = playerState.playlistPath,
+                            resume = musicResume,
+                            tracks = tracks,
+                            playlists = playlists,
+                        ),
+                        onContinue = { viewModel.continueMusic() },
                         onShuffle = { viewModel.playMusic(shuffle = true) },
                         onPlayInOrder = { viewModel.playMusic(shuffle = false) },
                         onOpenPlaylists = onOpenPlaylists,

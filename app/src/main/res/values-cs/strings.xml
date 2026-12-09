@@ -6,6 +6,7 @@
     <string name="action_choose_folders">Vybrat složky</string>
     <string name="action_shuffle">Náhodně</string>
     <string name="action_play_in_order">Přehrát popořadě</string>
+    <string name="action_continue">Pokračovat</string>
     <string name="action_search">Hledat</string>
     <string name="action_close">Zavřít</string>
     <string name="action_back">Zpět</string>

@@ -35,6 +35,14 @@ class Settings(context: Context) {
     private val _bookProgress = MutableStateFlow(readProgress())
     val bookProgress: StateFlow<Map<String, BookProgress>> = _bookProgress.asStateFlow()
 
+    private val _musicResume = MutableStateFlow(readMusicResume())
+
+    /**
+     * Where music last stopped. Kept apart from [bookProgress]: starting an audiobook must
+     * not forget the track and position to come back to.
+     */
+    val musicResume: StateFlow<MusicResume?> = _musicResume.asStateFlow()
+
     private val _boosts = MutableStateFlow(readBoosts())
 
     /**
@@ -107,6 +115,19 @@ class Settings(context: Context) {
         progressPrefs.edit { remove(bookFolder) }
     }
 
+    /** Remembers the music track that was playing, and how far into it. */
+    fun saveMusicResume(trackId: Long, positionMs: Long, playlistPath: String?, playlistIndex: Int?) {
+        val next = MusicResume(trackId, positionMs.coerceAtLeast(0L), playlistPath, playlistIndex)
+        if (next == _musicResume.value) return
+        _musicResume.value = next
+        prefs.edit {
+            putLong(KEY_MUSIC_TRACK, trackId)
+            putLong(KEY_MUSIC_POSITION, next.positionMs)
+            if (playlistPath != null) putString(KEY_MUSIC_PLAYLIST, playlistPath) else remove(KEY_MUSIC_PLAYLIST)
+            if (playlistIndex != null) putInt(KEY_MUSIC_PLAYLIST_INDEX, playlistIndex) else remove(KEY_MUSIC_PLAYLIST_INDEX)
+        }
+    }
+
     /** Sets the amplification of the audiobook in [bookFolder], or of music if that is `null`. */
     fun setBoost(bookFolder: String?, decibels: Int) {
         val key = boostKey(bookFolder)
@@ -129,6 +150,16 @@ class Settings(context: Context) {
 
     // The set returned by SharedPreferences must not be modified, hence the copy.
     private fun readFolders(key: String): Set<String> = prefs.getStringSet(key, null)?.toSet().orEmpty()
+
+    private fun readMusicResume(): MusicResume? {
+        if (!prefs.contains(KEY_MUSIC_TRACK)) return null
+        return MusicResume(
+            trackId = prefs.getLong(KEY_MUSIC_TRACK, 0L),
+            positionMs = prefs.getLong(KEY_MUSIC_POSITION, 0L),
+            playlistPath = prefs.getString(KEY_MUSIC_PLAYLIST, null),
+            playlistIndex = if (prefs.contains(KEY_MUSIC_PLAYLIST_INDEX)) prefs.getInt(KEY_MUSIC_PLAYLIST_INDEX, 0) else null,
+        )
+    }
 
     private fun readProgress(): Map<String, BookProgress> {
         val result = HashMap<String, BookProgress>()
@@ -153,5 +184,9 @@ class Settings(context: Context) {
         private const val KEY_SECTION = "section"
         private const val KEY_RADIO_FAVORITES = "radio_favorites"
         private const val KEY_LAST_PLAYED = "last_played"
+        private const val KEY_MUSIC_TRACK = "music_track"
+        private const val KEY_MUSIC_POSITION = "music_position"
+        private const val KEY_MUSIC_PLAYLIST = "music_playlist"
+        private const val KEY_MUSIC_PLAYLIST_INDEX = "music_playlist_index"
     }
 }

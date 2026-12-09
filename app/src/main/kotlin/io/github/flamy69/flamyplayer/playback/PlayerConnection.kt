@@ -32,6 +32,8 @@ data class PlayerState(
     val album: String? = null,
     /** Folder of the audiobook being played, or `null` while playing music. */
     val bookFolder: String? = null,
+    /** Playlist file the queue was loaded from, or `null` for the big playlist and for books. */
+    val playlistPath: String? = null,
     /** Whether a radio station is playing; its [title] is what is on air, if the station tells. */
     val isRadio: Boolean = false,
     /** Whether playback stopped because of an error. */
@@ -176,6 +178,7 @@ class PlayerConnection(context: Context, private val scope: CoroutineScope) {
                 isRadio = station != null,
                 failed = c.playerError != null,
                 bookFolder = item?.mediaMetadata?.extras?.getString(PlaybackQueue.EXTRA_BOOK_FOLDER),
+                playlistPath = item?.mediaMetadata?.extras?.getString(PlaybackQueue.EXTRA_PLAYLIST_PATH),
                 isPlaying = c.showsPause(),
                 durationMs = c.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0L,
                 shuffle = c.shuffleModeEnabled,
